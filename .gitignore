@@ -1,0 +1,17 @@
+# Compiled binaries and build artifacts
+redis
+build/
+*.o
+*.dSYM/
+
+# Test binaries (sources are tracked, binaries are not)
+tests/test_stage1_ping
+tests/test_stage2_multi_ping
+tests/test_stage3_concurrent
+tests/test_stage4_echo
+tests/test_stage5_setget
+
+# Editor / OS junk
+.DS_Store
+.vscode/
+.idea/
