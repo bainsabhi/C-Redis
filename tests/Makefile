@@ -5,6 +5,8 @@
 #   make stage2    # build & run stage 2 tests
 #   make stage3    # build & run stage 3 tests
 #   make stage4    # build & run stage 4 tests
+#   make stage5    # build & run stage 5 tests
+#   make stage6    # build & run stage 6 tests
 #   make all       # build & run everything
 #   make build     # only compile the server + tests, don't run anything
 #   make clean     # delete build artifacts
@@ -28,16 +30,17 @@ TESTS := \
     test_stage2_multi_ping \
     test_stage3_concurrent \
     test_stage4_echo \
-    test_stage5_setget
+    test_stage5_setget \
+    test_stage6_expiry
 
 # Each test binary depends on its .c, the helpers, and the server build.
 HELPERS_SRC := test_helpers.c
 HELPERS_HDR := test_helpers.h
 
 # ---- top-level targets ----
-.PHONY: all stage1 stage2 stage3 stage4 stage5 build clean
+.PHONY: all stage1 stage2 stage3 stage4 stage5 stage6 build clean
 
-all: stage1 stage2 stage3 stage4 stage5
+all: stage1 stage2 stage3 stage4 stage5 stage6
 
 stage1: test_stage1_ping
 	@echo "=== Stage 1 ==="
@@ -58,6 +61,10 @@ stage4: test_stage4_echo
 stage5: test_stage5_setget
 	@echo "=== Stage 5 ==="
 	./test_stage5_setget
+
+stage6: test_stage6_expiry
+	@echo "=== Stage 6 ==="
+	./test_stage6_expiry
 
 build: $(SERVER_BIN) $(TESTS)
 

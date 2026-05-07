@@ -97,7 +97,7 @@ Prerequisites:
   next obvious correctness win.
 - Linear scan for both the empty-slot search (SET) and the key
   lookup (GET). Fine for small N; will be replaced by a hashmap later.
-- No PX expiry, no persistence (RDB), no replication. These are
+- No persistence (RDB), no replication. These are
   staged additions.
 - Pipelined commands (multiple commands in one TCP packet) only
   process the first one — the rest of the buffer is discarded on

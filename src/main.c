@@ -7,13 +7,23 @@
 #include <errno.h>
 #include <unistd.h>
 #include <pthread.h>
+#include <time.h>
+#include <stdint.h>
 
 typedef struct {
 	char key[256];
 	char value[1024];
 	int in_use;
+	int64_t expires_at_ms;
 }Slot;
 
+//clock_gettime(CLOCK_MONOTONIC, &monotime);
+int64_t now_ms(void)
+{
+	struct timespec t;
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (int64_t)t.tv_sec*1000 + (int64_t)t.tv_nsec/1000000;
+}
 static Slot store [1024]; // global store for individual threads to share
 void* handle_mul_clients(void *arg)
 	 {
@@ -79,17 +89,26 @@ void* handle_mul_clients(void *arg)
 
 
 				int found = 0;
+				int64_t time_now = now_ms(); // time to loop through all 1024 is barely 1ms or under on modern CPU
 				for (int i = 0; i<=1023; i++){
-					if (store[i].in_use == 1){
-						size_t stored_len = strlen(store[i].key);
-						size_t val_len = strlen(store[i].value);
-						if (stored_len == search_key_length && memcmp(store[i].key, search_key , search_key_length) == 0){
-							int reply_len = snprintf(key_reply, sizeof(key_reply),"$%zu\r\n%s\r\n", val_len, store[i].value);
-							send(client_fd, key_reply,reply_len,0 );
-							found = 1;
-							break;
+					if (store[i].in_use == 1)
+					{
+						if  ((time_now < store[i].expires_at_ms) || store[i].expires_at_ms == 0) //git
+						{
+							size_t stored_len = strlen(store[i].key);
+							size_t val_len = strlen(store[i].value);
+							if (stored_len == search_key_length && memcmp(store[i].key, search_key , search_key_length) == 0){
+								int reply_len = snprintf(key_reply, sizeof(key_reply),"$%zu\r\n%s\r\n", val_len, store[i].value);
+								send(client_fd, key_reply,reply_len,0 );
+								found = 1;
+								break;
+							}
+						}
+						else {
+							store[i].in_use = 0;
 						}
 					}
+					
 				}
 				if (found == 0){
 					send(client_fd, "$-1\r\n",5,0);
@@ -127,6 +146,7 @@ void* handle_mul_clients(void *arg)
 						memcpy(store[i].key,key_string,key_length);
 						memcpy(store[i].value, value_string, value_length);
 						store[i].in_use = 1;
+						store[i].expires_at_ms = 0;
 
 						send(client_fd,"+OK\r\n", 5, 0 );
 						break;
