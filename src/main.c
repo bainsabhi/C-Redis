@@ -89,11 +89,11 @@ void* handle_mul_clients(void *arg)
 
 
 				int found = 0;
-				int64_t time_now = now_ms(); // time to loop through all 1024 is barely 1ms or under on modern CPU
+				int64_t time_now = now_ms(); // time to loop through all 1024 entries is barely 1ms or under on modern CPU
 				for (int i = 0; i<=1023; i++){
 					if (store[i].in_use == 1)
 					{
-						if  ((time_now < store[i].expires_at_ms) || store[i].expires_at_ms == 0) //git
+						if  ((time_now < store[i].expires_at_ms) || store[i].expires_at_ms == 0)
 						{
 							size_t stored_len = strlen(store[i].key);
 							size_t val_len = strlen(store[i].value);
@@ -105,13 +105,13 @@ void* handle_mul_clients(void *arg)
 							}
 						}
 						else {
-							store[i].in_use = 0;
+							store[i].in_use = 0; // if it has expired we make the slot available for use again
 						}
 					}
 					
 				}
 				if (found == 0){
-					send(client_fd, "$-1\r\n",5,0);
+					send(client_fd, "$-1\r\n",5,0); //reply based on if the key-value was found or not
 				}
 			}
 
@@ -140,13 +140,28 @@ void* handle_mul_clients(void *arg)
 				char value_string[1024];
 				memcpy(value_string, value_ptr, value_length);
 				value_string[value_length] = '\0';
+				
+				long px_val = 0;
+				if (cmd_count ==5)
+				{
+					endptr += value_length +3; // this moves past value and \r\n\$ before PX block
+					long px_cmd = strtol(endptr, &endptr,10);
+					endptr += 2; // moves to first byte in PX block i.e at P in PX
+					if (px_cmd ==2 && strncasecmp(endptr, "PX", 2)==0)
+					{
+						endptr +=2; // skip past  "PX"
+						endptr += 3; // skipped \r\n$
+						px_val = strtol(endptr, &endptr, 10);
+					}
+				}	
 
-				for (int i = 0; i<=1023 ; i++){
+				for (int i = 0; i<=1023 ; i++)
+				{
 					if (store[i].in_use == 0){
 						memcpy(store[i].key,key_string,key_length);
 						memcpy(store[i].value, value_string, value_length);
 						store[i].in_use = 1;
-						store[i].expires_at_ms = 0;
+						store[i].expires_at_ms = (px_val == 0) ? 0: now_ms()+ (int64_t)px_val;
 
 						send(client_fd,"+OK\r\n", 5, 0 );
 						break;

@@ -2,7 +2,7 @@
 
 A toy Redis-compatible server written in C. Speaks a subset of the
 **RESP** wire protocol and handles multiple clients concurrently using
-`pthread`s.
+`pthread`s created using TDD (Test-driven-development)
 
 ## Commands implemented
 
